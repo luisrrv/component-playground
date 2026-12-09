@@ -43,11 +43,15 @@ export default function App() {
     if (ex.theme) setTab('theme')
   }
   const example = EXAMPLES.find((x) => x.id === exampleId)
+  // A 'fails' example, unedited: its error is the safeguard working, not a bug.
+  const expected = example?.group === 'fails' && example.code === source ? example : null
+  const caught = expected !== null && status !== 'loading'
+  const nothingRendered = status === 'error' && error?.phase !== 'slot' && !hasRender
 
   return (
     <div className="frame">
       <header className="titlebar">
-        <span>component-playground</span>
+        <span>lrod.dev / playground</span>
         <nav aria-label="Links">
           <a href="https://github.com/luisrrv/component-playground" target="_blank" rel="noopener">
             source ↗
@@ -60,13 +64,42 @@ export default function App() {
 
       <div className="intro">
         <h1>component-playground</h1>
-        <p>
-          Write a React component and it renders in a sandbox that assumes the code is untrusted: compiled in the
-          browser, limited to an import allowlist, props checked against a schema, isolated in an iframe with a strict
-          CSP, and recovered from crashes and infinite loops. Theme tokens, slots and AI edits go through the same
-          checks. Pick a <strong>✕</strong> example to watch each safeguard catch something.
-        </p>
+        <p>A React sandbox that treats every component as untrusted code.</p>
+        <ol className="steps">
+          <li>Edit the code; the preview re-renders as you type.</li>
+          <li>
+            Pick a <span className="x">✕</span> example and watch a safeguard catch it.
+          </li>
+          <li>Restyle the kit in the theme tab, or try an ✦ ai edit.</li>
+        </ol>
       </div>
+
+      <nav className="gallery" aria-label="Example gallery">
+        <div className="gallery-row">
+          <span className="gallery-label">examples</span>
+          <ul>
+            {EXAMPLES.filter((x) => x.group === 'works').map((ex) => (
+              <li key={ex.id}>
+                <button type="button" aria-current={ex.id === exampleId} onClick={() => selectExample(ex.id)}>
+                  {ex.label}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div className="gallery-row">
+          <span className="gallery-label">fails on purpose</span>
+          <ul>
+            {EXAMPLES.filter((x) => x.group === 'fails').map((ex) => (
+              <li key={ex.id}>
+                <button type="button" aria-current={ex.id === exampleId} onClick={() => selectExample(ex.id)}>
+                  <span className="x">✕</span> {ex.label}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </nav>
 
       <div className="workspace">
         <section className="pane" aria-label="Editor">
@@ -85,7 +118,9 @@ export default function App() {
                 ✦ ai edit
               </button>
             </span>
+            {/* phones get the gallery as a dropdown; wider screens use the list above */}
             <select
+              className="example-select"
               aria-label="Examples"
               value={exampleId}
               onChange={(e) => selectExample(e.target.value)}
@@ -137,19 +172,33 @@ export default function App() {
         <section className="pane" aria-label="Preview">
           <div className="pane-head">
             <span>preview · sandboxed</span>
-            <span className={status === 'error' ? 'badge badge-error' : 'badge'} role="status" aria-live="polite">
-              {status === 'error' && error ? `${error.phase} error` : status}
+            {/* some safeguards block quietly (CSP, theme schema), so an
+                expected failure reads "caught" once it has run, error or not */}
+            <span
+              className={caught ? 'badge badge-caught' : status === 'error' ? 'badge badge-error' : 'badge'}
+              role="status"
+              aria-live="polite"
+            >
+              {caught ? 'caught' : status === 'error' && error ? `${error.phase} error` : status}
             </span>
           </div>
-          <iframe
-            key={frameKey}
-            ref={frame}
-            className="preview"
-            title="Component preview (sandboxed)"
-            src="/sandbox.html"
-            sandbox="allow-scripts"
-          />
-          {error && <ErrorPanel error={error} keptPrevious={hasRender} />}
+          {expected && (
+            <p className="caught">
+              fails on purpose · caught by <strong>{expected.caughtBy}</strong>
+            </p>
+          )}
+          <div className="preview-wrap">
+            <iframe
+              key={frameKey}
+              ref={frame}
+              className="preview"
+              title="Component preview (sandboxed)"
+              src="/sandbox.html"
+              sandbox="allow-scripts"
+            />
+            {nothingRendered && <div className="preview-empty">nothing rendered</div>}
+          </div>
+          {error && <ErrorPanel error={error} keptPrevious={hasRender} expected={expected !== null} />}
           <div className="panel">
             <div className="tabs" role="tablist" aria-label="Preview inputs">
               <button type="button" role="tab" aria-selected={tab === 'props'} onClick={() => setTab('props')}>
@@ -171,12 +220,21 @@ export default function App() {
   )
 }
 
-function ErrorPanel({ error, keptPrevious }: { error: PreviewError; keptPrevious: boolean }) {
+function ErrorPanel({
+  error,
+  keptPrevious,
+  expected,
+}: {
+  error: PreviewError
+  keptPrevious: boolean
+  expected: boolean
+}) {
   const where = error.line ? ` at line ${error.line}${error.column ? `:${error.column}` : ''}` : ''
   return (
-    <div className="error-panel" role="alert">
+    <div className={expected ? 'error-panel expected' : 'error-panel'} role="alert">
       <strong>
         {error.phase} error{where}
+        {expected && <span className="dim"> · expected</span>}
       </strong>
       <pre>{error.message}</pre>
       {error.phase === 'slot' ? (
@@ -224,7 +282,7 @@ function PropsEditor({
         value={value}
         placeholder={info?.exampleProps ?? '{}'}
         onChange={(e) => onChange(e.target.value)}
-        rows={5}
+        rows={8}
       />
     </div>
   )
@@ -268,7 +326,7 @@ function ThemeEditor({
         value={value}
         placeholder={'{ "accent": "#2f8f6f", "radius": 6 }'}
         onChange={(e) => onChange(e.target.value)}
-        rows={5}
+        rows={8}
         aria-invalid={!result.ok}
         aria-describedby="theme-help"
       />

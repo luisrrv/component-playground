@@ -60,7 +60,10 @@ export function AiPanel({ source, onProposal, hidden, onLoadDemoBase }: PanelPro
     if (!demo) return
     setError(null)
     setInstruction(demo.instruction)
-    onProposal({ ...demo.proposal(), base: source, demo: true })
+    // Demo responses are written against the Profile card example; load it
+    // first if the editor holds something else.
+    if (source !== DEMO_BASE) onLoadDemoBase()
+    onProposal({ ...demo.proposal(), base: DEMO_BASE, demo: true })
   }
 
   if (hidden) return null
@@ -148,17 +151,11 @@ export function AiPanel({ source, onProposal, hidden, onLoadDemoBase }: PanelPro
       {!loading && (
         <p className="ai-note dim">
           No key? Try a demo response:{' '}
-          {source === DEMO_BASE ? (
-            DEMO_RESPONSES.map((d) => (
-              <button key={d.id} type="button" className="link-button inline" onClick={() => tryDemo(d.id)}>
-                {d.id === 'bad-network' ? '✕ ' : ''}“{d.instruction}”
-              </button>
-            ))
-          ) : (
-            <button type="button" className="link-button inline" onClick={onLoadDemoBase}>
-              load the Profile card example first
+          {DEMO_RESPONSES.map((d) => (
+            <button key={d.id} type="button" className="link-button inline" onClick={() => tryDemo(d.id)}>
+              {d.id === 'bad-network' ? '✕ ' : ''}“{d.instruction}”
             </button>
-          )}
+          ))}
         </p>
       )}
     </div>

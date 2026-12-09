@@ -74,7 +74,7 @@ Use a restricted key (Responses: write, nothing else) with a spend limit.
 
 ## Failure gallery
 
-Every safeguard has an example that trips it on purpose (pick one from the ✕ list in the editor):
+Every safeguard has an example that trips it on purpose (pick one under "fails on purpose"):
 
 | Example | Caught by | Result |
 |---|---|---|

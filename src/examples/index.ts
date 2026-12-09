@@ -5,6 +5,8 @@ export type Example = {
   /** One line on what this example demonstrates. */
   explains: string
   code: string
+  /** For a 'fails' example: the safeguard that catches it, shown beside the preview. */
+  caughtBy?: string
   /** Theme panel JSON to load with the example (empty = default theme). */
   theme?: string
 }
@@ -58,6 +60,7 @@ export default function ProfileCard({ name, role, skills }: Props) {
   },
   {
     id: 'invalid-props',
+    caughtBy: 'props schema',
     group: 'fails',
     explains: 'Props contract: invalid exampleProps are rejected before render. Edit them in the props panel.',
     label: 'Invalid props',
@@ -90,6 +93,7 @@ export default function Review({ title, rating, email }: z.infer<typeof propsSch
   },
   {
     id: 'blocked-import',
+    caughtBy: 'host import scan',
     group: 'fails',
     explains: 'Import allowlist: the host rejects this before the code reaches the sandbox.',
     label: 'Disallowed import',
@@ -110,6 +114,7 @@ export default function Party() {
   },
   {
     id: 'sneaky-require',
+    caughtBy: "sandbox's require",
     group: 'fails',
     explains: "Import allowlist: a computed module name slips past the host scan, so the sandbox's require rejects it.",
     label: 'Dynamic require',
@@ -131,6 +136,7 @@ export default function Sneaky() {
   },
   {
     id: 'render-throw',
+    caughtBy: 'error boundary',
     label: 'Render error',
     group: 'fails',
     explains: 'Error boundary: a throw during render is caught inside the sandbox; the host keeps working.',
@@ -150,6 +156,7 @@ export default function Greeting({ user }: { user: { name: string } | null }) {
   },
   {
     id: 'handler-throw',
+    caughtBy: 'window.onerror in the sandbox',
     label: 'Error in a click handler',
     group: 'fails',
     explains: 'Runtime errors: event handlers run outside render, so the sandbox reports them from window.onerror.',
@@ -169,6 +176,7 @@ export default function Checkout() {
   },
   {
     id: 'infinite-loop',
+    caughtBy: 'loop guard',
     label: 'Infinite loop',
     group: 'fails',
     explains: 'Loop guard: every loop is instrumented and stops after 1s. The watchdog is the backstop for other hangs.',
@@ -189,6 +197,7 @@ export default function Spinner() {
   },
   {
     id: 'hang-without-loop',
+    caughtBy: 'watchdog',
     label: 'Hang without a loop',
     group: 'fails',
     explains: 'Watchdog: regex backtracking has no loop to guard, so the host restarts the frozen sandbox (Chromium isolates the frame; other browsers may freeze the tab for a few seconds).',
@@ -210,6 +219,7 @@ export default function Validator() {
   },
   {
     id: 'network',
+    caughtBy: "CSP connect-src 'none'",
     label: 'Network request',
     group: 'fails',
     explains: 'CSP: connect-src \'none\' blocks fetch, XHR and WebSockets, so code can\'t send data anywhere.',
@@ -236,6 +246,7 @@ export default function Beacon() {
   },
   {
     id: 'escape',
+    caughtBy: 'opaque origin + sandbox flags',
     label: 'Reach into the host page',
     group: 'fails',
     explains: "Opaque origin + sandbox flags: no access to the host's DOM, cookies or storage, and no navigating the top window.",
@@ -379,6 +390,7 @@ export default function Themed() {
   },
   {
     id: 'theme-injection',
+    caughtBy: 'theme schema',
     label: 'CSS injection in a theme token',
     group: 'fails',
     explains: 'Theme schema: tokens only accept hex colors and bounded numbers, so a value can’t carry extra CSS. The last valid theme stays applied.',
@@ -407,6 +419,7 @@ export default function Themed() {
   },
   {
     id: 'theme-contrast',
+    caughtBy: 'contrast rule',
     label: 'Unreadable theme',
     group: 'fails',
     explains: 'Theme rules can check the whole theme, not just each value: text on surface must meet 4.5:1 contrast.',
@@ -435,6 +448,7 @@ export default function Themed() {
   },
   {
     id: 'bad-slot',
+    caughtBy: 'per-slot error boundary',
     label: 'A slot that throws',
     group: 'fails',
     explains: 'Each slot has its own error boundary, so a failing slot is replaced by a placeholder and the rest of the component still renders.',
@@ -460,6 +474,7 @@ export default function Report() {
   },
   {
     id: 'patch-kit',
+    caughtBy: 'frozen kit',
     label: 'Patch the kit',
     group: 'fails',
     explains: 'The kit is frozen: replacing or patching a component throws, so customizing has to go through tokens and slots.',
