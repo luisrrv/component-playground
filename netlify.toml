@@ -20,3 +20,10 @@
   for = "/assets/*"
   [headers.values]
     Access-Control-Allow-Origin = "*"
+
+# The built-in Netlify address keeps working but sends visitors to the real domain.
+[[redirects]]
+  from = "https://lrod-playground.netlify.app/*"
+  to = "https://playground.lrod.dev/:splat"
+  status = 301
+  force = true
